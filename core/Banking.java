@@ -142,8 +142,8 @@ public class Banking implements Bank
         Account newAcc = new Account(id, balance, true);
         if (balances.putIfAbsent(id, newAcc) != null) {throw new BankException("Попытка создать уже существующий аккаунт!");}
 
-        //　Важно, в интерфейсах, на которые мы изначально ориентировались нет статусов для CREATE ACCOUNT
-        journalLog(TransactionType.CREATE_ACCOUNT, id, null, balance, null, null);
+        //　Изменил: раньше передавало NULL, но т.к у Артёма в реализации это не обрабатывалось, проще просто выкидывать OperationStatus.SUCCESS
+        journalLog(TransactionType.CREATE_ACCOUNT, id, null, balance, OperationStatus.SUCCESS, null);
     }
 
     // Пополнение счёта
