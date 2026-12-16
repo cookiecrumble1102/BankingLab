@@ -49,7 +49,6 @@ public class Banking implements Bank
         }
     }
 
-    private final AtomicLong AccountID = new AtomicLong(0);
     private ConcurrentHashMap<Long, Account> balances = new ConcurrentHashMap<>();
 
     // Класс счета
