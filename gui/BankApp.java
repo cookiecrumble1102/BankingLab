@@ -2,6 +2,7 @@ package bank.gui;
 
 import bank.api.*;
 import bank.core.Banking;
+import bank.simulation.Main;
 import bank.audit.AuditJournal;
 
 import javax.swing.*;
@@ -480,6 +481,7 @@ public final class BankApp {
             navigate("create", true);
         }), 16);
 
+        add(body, button("Симуляция на 100 тестовых счетах", false, this::simulate), 16);
         JPanel list = glassCard(28);
         add(list, text("Ваши счета", 16, true, fg), 10);
         if (snapshot.isEmpty()) add(list, text("Пока нет счетов", 14, false, muted), 0);
@@ -490,6 +492,28 @@ public final class BankApp {
             }), 8);
         }
         add(body, list, 0);
+    }
+
+    private boolean simulating;
+
+    private void simulate() {
+        if (simulating) return;
+        simulating = true;
+        new SwingWorker<String, Void>() {
+            protected String doInBackground() throws Exception {
+                return Main.runStandardScenario();
+            }
+
+            protected void done() {
+                simulating = false;
+                if (!frame.isDisplayable()) return;
+                try {
+                    JOptionPane.showMessageDialog(frame, get(), "Симуляция", JOptionPane.INFORMATION_MESSAGE);
+                } catch (Exception e) {
+                    JOptionPane.showMessageDialog(frame, e.getCause(), "Ошибка симуляции", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        }.execute();
     }
 
     private void createScreen() {
@@ -535,14 +559,32 @@ public final class BankApp {
             toValue = ""; amountValue = ""; messageValue = "";
             navigate("transfer", true);
         }), 10);
+        add(body, button("Пополнить счёт", false, () -> changeBalance(true)), 10);
+        add(body, button("Снять деньги", false, () -> changeBalance(false)), 10);
         add(body, button("История операций", false, () -> {
             historyFilter = "Все";
             navigate("history", true);
         }), 10);
+        errorArea();
         add(body, button("Выйти из счёта", false, () -> {
             account = null;
             navigate("welcome", true);
         }), 0);
+    }
+
+    private void changeBalance(boolean deposit) {
+        String title = deposit ? "Пополнение" : "Снятие";
+        String input = JOptionPane.showInputDialog(frame, "Сумма в рублях", title, JOptionPane.PLAIN_MESSAGE);
+        if (input == null) return;
+        try {
+            long amount = Long.parseLong(input.trim());
+            if (amount <= 0) throw new NumberFormatException();
+            long id = account;
+            operation(() -> deposit ? bank.deposit(id, amount) : bank.withdraw(id, amount),
+                    () -> navigate("home", true), "home");
+        } catch (NumberFormatException e) {
+            JOptionPane.showMessageDialog(frame, "Введите целое положительное число", title, JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     private void history() {
@@ -765,7 +807,7 @@ public final class BankApp {
                                 screen = "result";
                                 build(true);
                             } else {
-                                navigate("create", true);
+                                navigate(origin, true);
                                 showError(status(s));
                             }
                         }
